@@ -1,28 +1,29 @@
 data = readcell("fraudData.csv");
 
-trans_date_trans_time = datetime(data(2:end, 1), 'InputFormat', 'dd/MM/yyyy HH:mm');
+date_time = categorical(string(data(2:end, 1)));
 cc_num = categorical(string(data(2:end, 2)));
-merchant = categorical(data(2:end, 3));
+merchant = categorical(string(data(2:end, 3)));
+
 category = categorical(data(2:end, 4));
-amount = cell2mat(data(2:end, 5));
+amount = categorical(string(data(2:end, 5)));
 firstName = categorical(data(2:end, 6));
 lastName = categorical(data(2:end, 7));
 gender = categorical(data(2:end, 8));
 street = categorical(string(data(2:end, 9)));
 city = categorical(string(data(2:end, 10)));
-state = categorical(data(2:end, 11));
-zip = categorical(data(2:end, 12));
-lat = cell2mat(data(2:end, 13));
-long = cell2mat(data(2:end, 14));
-cityPop = cell2mat(data(2:end, 15));
+state = categorical(string(data(2:end, 11)));
+zip = categorical(string(data(2:end, 12)));
+lat = categorical(string(data(2:end, 13)));
+long = categorical(string(data(2:end, 14)));
+cityPop = categorical(string(data(2:end, 15)));
 job = categorical(data(2:end, 16));
-dob = datetime(data(2:end, 17), 'InputFormat', 'dd/MM/yyyy');
-transNum = categorical(data(2:end, 18));
-unixTime = cell2mat(data(2:end, 19));  % ou para datetime: datetime(unixTime, 'ConvertFrom', 'posixtime');
-merchLat = cell2mat(data(2:end, 20));
-merchLong = cell2mat(data(2:end, 21));
-isFraud = cell2mat(data(2:end, 22));
+dob = categorical(string(data(2:end, 17)));
 
+transNum = categorical(string(data(2:end, 18)));
+unixTime = categorical(string(data(2:end, 19)));
+merchLat = categorical(string(data(2:end, 20)));
+merchLong = categorical(string(data(2:end, 21)));
+frauds = categorical(string(data(2:end, 22)));
 
 %Probabilidades à Priori
 probFraud = sum(frauds == 1) / length(frauds);
