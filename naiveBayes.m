@@ -19,6 +19,7 @@ function yPredictions = naiveBayes(Xtrain, Ytrain, Xtest)
         
         % Para cada característica (como categoria, preço, apelido, etc.), verificamos se é fraude ou não
         for j = 1:nFeatures
+            fprintf("A correr linha %d coluna %d\n", i, j);
             valor = Xtest(i, j);  % Valor da característica (por exemplo, a categoria ou o preço)
             
             % Atualiza a probabilidade para fraude e não fraude com base no valor da característica
