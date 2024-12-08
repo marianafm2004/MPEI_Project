@@ -1,104 +1,116 @@
-data = readcell("fraudData.csv");
+% Carregar os dados
+data = readtable("fraudData.csv", 'VariableNamingRule', 'preserve');
 
-date_time = categorical(string(data(2:end, 1)));
-cc_num = categorical(string(data(2:end, 2)));
-merchant = categorical(string(data(2:end, 3)));
+% Pré-processamento
+categoricalColumns = {'category', 'gender', 'state', 'job', 'merchant', 'street', ...
+                      'city', 'zip', 'trans_num', 'first', 'last'};
+for col = categoricalColumns
+    if ismember(col{1}, data.Properties.VariableNames)
+        if iscell(data.(col{1}))
+            data.(col{1}) = categorical(data.(col{1})); % Converter células para categórico
+        end
+        data.(col{1}) = grp2idx(data.(col{1})); % Transformar categórico em numérico
+    end
+end
 
-category = categorical(data(2:end, 4));
-amount = categorical(string(data(2:end, 5)));
-firstName = categorical(data(2:end, 6));
-lastName = categorical(data(2:end, 7));
-gender = categorical(data(2:end, 8));
-street = categorical(string(data(2:end, 9)));
-city = categorical(string(data(2:end, 10)));
-state = categorical(string(data(2:end, 11)));
-zip = categorical(string(data(2:end, 12)));
-lat = categorical(string(data(2:end, 13)));
-long = categorical(string(data(2:end, 14)));
-cityPop = categorical(string(data(2:end, 15)));
-job = categorical(data(2:end, 16));
-dob = categorical(string(data(2:end, 17)));
+continuousColumns = {'amt', 'lat', 'long', 'city_pop', 'merch_lat', 'merch_long'};
+for col = continuousColumns
+    if ismember(col{1}, data.Properties.VariableNames)
+        if isnumeric(data.(col{1}))
+            data.(col{1}) = normalize(data.(col{1}));
+        end
+    end
+end
 
-transNum = categorical(string(data(2:end, 18)));
-unixTime = categorical(string(data(2:end, 19)));
-merchLat = categorical(string(data(2:end, 20)));
-merchLong = categorical(string(data(2:end, 21)));
-frauds = categorical(string(data(2:end, 22)));
+% Extração da hora da transação
+if ismember('trans_date_trans_time', data.Properties.VariableNames)
+    data.trans_hour = hour(datetime(data.trans_date_trans_time, 'InputFormat', 'yyyy-MM-dd HH:mm:ss'));
+    data.trans_date_trans_time = [];
+end
 
-%Probabilidades à Priori
-probFraud = sum(frauds == 1) / length(frauds);
-probNotFraud = sum(frauds == 0) / length(frauds);
+% Filtrar colunas válidas
+numericColumns = varfun(@isnumeric, data, 'OutputFormat', 'uniform');
+categoricalColumns = varfun(@iscategorical, data, 'OutputFormat', 'uniform');
+validColumns = numericColumns | categoricalColumns;
 
-%Gráfico para mostrar a diferença entre as probabilidades
-bar("Não ser Fraude", probNotFraud);
-hold on
-bar("Fraude", probFraud);
-hold off
-title("Probabilidade de ser fraude");
-ylim([0 1.1]);
+X = table2array(data(:, validColumns));
+Y = data.is_fraud;
 
-fprintf("Probabilidade de ser fraude: %.4f\n", probFraud);
-fprintf("Probabilidade de não ser fraude: %.4f\n", probNotFraud);
-fprintf("--------------------\n");
+% Divisão treino/teste
+cv = cvpartition(height(data), 'HoldOut', 0.3);
+Xtrain = X(training(cv), :);
+Ytrain = Y(training(cv), :);
+Xtest = X(test(cv), :);
+Ytest = Y(test(cv), :);
 
-%Criar uma matriz onde estejam apenas os dados que interessam simultaneamente
-%Não se pode usar a matriz data porque tem mais informações que não pretendemos usar
-%Foi preciso transformar o amount numa string para depois tornar numa variável categórica
-X = [category, categorical(string(amount)), firstName, lastName, gender, street, city, state, zip, lat, ...
-    long, cityPop, job, birth, transNum, unixTime,merchLat, merchLong];
-Y = frauds;
+% Remover colunas com variância zero para cada classe
+colsToRemove = false(1, size(Xtrain, 2));
+for i = 1:size(Xtrain, 2)
+    class0Var = var(Xtrain(Ytrain == 0, i));
+    class1Var = var(Xtrain(Ytrain == 1, i));
+    if class0Var == 0 || class1Var == 0
+        colsToRemove(i) = true;
+    end
+end
 
-%Seleção aleatória de casos para serem considerados como treino e as restantes serem teste
-linhas = length(frauds);
-indices = randperm(linhas);
-percentagemTreino = 0.7;
-numTreino = fix(linhas * percentagemTreino);
+Xtrain(:, colsToRemove) = [];
+Xtest(:, colsToRemove) = [];
 
-indicesTreino = indices(1:numTreino);
-indicesTeste = indices(numTreino+1:end);
+% Treinar o modelo Naïve Bayes com distribuições discretas
+try
+    NBModel = fitcnb(Xtrain, Ytrain, 'DistributionNames', 'kernel', 'Prior', 'empirical');
+catch ME
+    error("Erro ao treinar o modelo Naïve Bayes: %s", ME.message);
+end
 
-%Cria a matriz X de treino e a matriz Y de treino com os valores de fraudes correspondentes
-xTreino = X(indicesTreino, :); 
-yTreino = Y(indicesTreino, :);
+% Fazer previsões
+yPredictions = predict(NBModel, Xtest);
 
-%Cria a matriz X de teste e a matriz Y de teste com os valores de fraudes correspondentes
-xTeste = X(indicesTeste, :);
-yTeste = Y(indicesTeste, :);
+% Avaliar Acurácia
+accuracy = sum(yPredictions == Ytest) / length(Ytest);
 
-%Utilização do Classificador de Naive Bayes
-yPredictions = naiveBayes(xTreino, yTreino, xTeste);
+% Calcular Verdadeiros Positivos, Falsos Positivos, Falsos Negativos e Verdadeiros Negativos
+TP = sum((yPredictions == 1) & (Ytest == 1)); % Fraude prevista corretamente
+FP = sum((yPredictions == 1) & (Ytest == 0)); % Previsão de fraude, mas não era
+FN = sum((yPredictions == 0) & (Ytest == 1)); % Era fraude, mas não foi previsto
+TN = sum((yPredictions == 0) & (Ytest == 0)); % Não fraude prevista corretamente
 
-% Avaliar a performance (exemplo de acurácia)
-accuracy = sum(yPredictions == yTeste) / length(yTeste);
-fprintf("Acurácia do classificador: %.4f\n", accuracy);
-
-% Calcular Verdadeiros Positivos, Falsos Positivos, e Falsos Negativos
-TP = sum((yPredictions == 1) & (yTeste == 1));  % Fraude prevista corretamente
-FP = sum((yPredictions == 1) & (yTeste == 0));  % Previsão de fraude, mas não era
-FN = sum((yPredictions == 0) & (yTeste == 1));  % Era fraude, mas não foi previsto
-
-% Precision
-if TP + FP == 0
-    precision = 0;  % Para evitar divisão por zero
-else
+% Calcular Precisão
+if TP + FP > 0
     precision = TP / (TP + FP);
+else
+    precision = 0;
 end
 
-% Recall
-if TP + FN == 0
-    recall = 0;  % Para evitar divisão por zero
-else
+% Calcular Recall
+if TP + FN > 0
     recall = TP / (TP + FN);
-end
-
-% F1-Score
-if precision + recall == 0
-    F1 = 0;  % Para evitar divisão por zero
 else
-    F1 = 2 * (precision * recall) / (precision + recall);
+    recall = 0;
 end
 
-% Exibir as métricas
-fprintf("Precision: %.4f\n", precision);
+% Calcular F1-Score
+if precision + recall > 0
+    f1Score = 2 * (precision * recall) / (precision + recall);
+else
+    f1Score = 0;
+end
+
+% Exibir Resultados
+fprintf("Acurácia: %.4f\n", accuracy);
+fprintf("Precisão: %.4f\n", precision);
 fprintf("Recall: %.4f\n", recall);
-fprintf("F1-Score: %.4f\n", F1);
+fprintf("F1-Score: %.4f\n", f1Score);
+
+% Exibir Matriz de Confusão
+figure;
+confusionchart(Ytest, yPredictions, 'RowSummary', 'row-normalized', 'ColumnSummary', 'column-normalized');
+title('Matriz de Confusão');
+
+% Gráfico de Fraude vs. Não Fraude
+figure;
+counts = [sum(Ytest == 0), sum(Ytest == 1)]; % Contagem de não fraudes e fraudes
+bar(categorical({'Não Fraude', 'Fraude'}), counts);
+title('Distribuição de Transações no Conjunto de Teste');
+ylabel('Número de Transações');
+xlabel('Classe');
