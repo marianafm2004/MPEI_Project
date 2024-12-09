@@ -44,7 +44,7 @@ numHashFunctions = 3; % Número de funções hash para MinHash
 similarityThreshold = 0.8; % Limiar de similaridade para clustering
 
 % Detectar clusters de transações semelhantes
-[clusters, similarityMatrix] = detectFraudClusters(shingles, numHashFunctions, similarityThreshold);
+[clusters, similarityMatrix] = detectFraudClustersBia(shingles, numHashFunctions, similarityThreshold);
 
 % Lista para armazenar os clusters fraudulentos
 fraudClusters = {};
@@ -59,37 +59,36 @@ for i = 1:length(clusters)
     end
 end
 
-%VER
-fraudCounts = cellfun(@(cluster) sum(isFraud(cluster)), clusters);
-bar(fraudCounts);
-xlabel('Cluster');
-ylabel('Número de Fraudes');
-title('Número de Fraudes por Cluster');
+% Mostrar todos os clusters (fraudulentos + legítimos)
+numClustersToPlot = length(fraudClusters);
+clusterIDs = 1:min(numClustersToPlot, length(fraudClusters)); 
 
-% Para cada cluster, plotar transações (amt) e sua similaridade
+% Combinar os índices dos clusters selecionados
+combinedIndices = [];
+clusterBoundaries = zeros(length(clusterIDs), 1);
+for i = 1:length(clusterIDs)
+    indices = fraudClusters{clusterIDs(i)}; % Acessa os índices do cluster na célula
+    combinedIndices = [combinedIndices; indices]; %#ok<AGROW>
+    clusterBoundaries(i) = length(combinedIndices); % Marcar o final do cluster
+end
+
+% Reorganizar a matriz de similaridade
+reorderedMatrix = similarityMatrix(combinedIndices, combinedIndices);
+
+% Plotar o heatmap
 figure;
+imagesc(reorderedMatrix);
+colorbar;
+title(sprintf('Heatmap de Similaridade - %d Clusters Fraudulentos', numClustersToPlot));
+xlabel('Transações (Reorganizadas)');
+ylabel('Transações (Reorganizadas)');
+
+% Adicionar divisores entre clusters no gráfico
 hold on;
-for i = 1:length(clusters)
-    % Obter dados do cluster
-    clusterTransactions = clusters{i};
-    clusterFraud = isFraud(clusterTransactions);
-    scatter(clusterTransactions, isFraud(clusterTransactions), 'filled');
+for i = 1:length(clusterBoundaries)
+    xline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5); % Linha vertical
+    yline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5); % Linha horizontal
 end
 hold off;
-xlabel('Valor da Transação');
-ylabel('Fraude (1=Fraudulenta, 0=Não)');
-title('Dispersão das Transações por Cluster');
 
-% Para cada cluster, plotar histograma do valor das transações fraudulentas
-figure;
-hold on;
-for i = 1:length(clusters)
-    clusterTransactions = clusters{i};
-    fraudTransactions = clusterTransactions(isFraud(clusterTransactions));
-    histogram(data.amt(fraudTransactions), 'DisplayName', sprintf('Cluster %d', i));
-end
 hold off;
-title('Distribuição de Valores de Transações Fraudulentas por Cluster');
-xlabel('Valor da Transação');
-ylabel('Frequência');
-legend;
