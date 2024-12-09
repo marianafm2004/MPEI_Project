@@ -1,14 +1,20 @@
+%Lê a informação do ficheiro csv e guarda os nomes das colunas
+%Por causa do VariableNamingRule
 data = readtable("fraudData.csv", 'VariableNamingRule', 'preserve');
 
+%Seleciona as colunas relevantes para o minHash (número do cartão, merchant, categoria e preço)
+%Para trabalhar apenas com as informações nessas colunas
 relevantColumns = {'cc_num', 'merchant', 'category', 'amt'};
 data_relevant = data(:, relevantColumns);
 isFraud = data.is_fraud;
 
+%Converte os valores das colunas para strings
 cc_num = string(data_relevant.cc_num);
 merchant = string(data_relevant.merchant);
 category = string(data_relevant.category);
 amt = string(data_relevant.amt);
 
+%Cria-se os shingles com as informações de cada transação
 shingles = cell(height(data_relevant), 1);
 
 for i = 1:height(data_relevant)
@@ -16,13 +22,16 @@ for i = 1:height(data_relevant)
     shingles{i} = shingle;
 end
 
+%Funções hash que vão ser utilizadas para os cálculos (São as mesmas do bloom filter)
 m = 1000;
 hashFunctions = {@(x) mod(abs(sum(double(char(x))) + 31), m) + 1, ...
                      @(x) mod(abs(sum(double(char(x))) * 17 + 7), m) + 1, ...
                      @(x) mod(abs(prod(double(char(x))) + 53), m) + 1};
 
+%Invoca-se a função para gerar signatures para cada transação
 signatures = generateSignatures(shingles, 3, hashFunctions);
 
+%Calcula a matriz de similaridade de Jaccard e compara com as signatures geradas pelas funções hash
 similarityMatrix = zeros(height(data_relevant));
 for i = 1:height(data_relevant)
     for j = 1:height(data_relevant)
@@ -31,7 +40,7 @@ for i = 1:height(data_relevant)
     end
 end
 
-%Para observar a similaridade entre as transações
+%Para observar a similaridade entre as transações através de um gráfico heatmap
 figure;
 imagesc(similarityMatrix);
 colorbar;
@@ -39,43 +48,41 @@ title('Matriz de Similaridade de Jaccard');
 xlabel('Transação 1');
 ylabel('Transação 2');
 
-% Configuração do algoritmo MinHash
-numHashFunctions = 3; % Número de funções hash para MinHash
-similarityThreshold = 0.8; % Limiar de similaridade para clustering
+%Agrupa transações semelhantes com base na similaridade calculada anteriormente
+numHashFunctions = 3;
+similarityThreshold = 0.8;
 
 % Detectar clusters de transações semelhantes
-[clusters, similarityMatrix] = detectFraudClustersBia(shingles, numHashFunctions, similarityThreshold);
+[clusters, similarityMatrix] = detectFraudClusters(shingles, numHashFunctions, similarityThreshold);
 
-% Lista para armazenar os clusters fraudulentos
+%Lista para armazenar os clusters fraudulentos
 fraudClusters = {};
 
-% Associar clusters com potencial fraude
+%Associa clusters com potencial fraude
 for i = 1:length(clusters)
-    % Verificar se o cluster contém transações fraudulentas
-    clusterFraud = isFraud(clusters{i}); % Obtém as transações fraudulentas no cluster
-    if any(clusterFraud)  % Se qualquer transação for fraudulenta
-        fprintf("Cluster %d contém transações fraudulentas.\n", i);
-        fraudClusters{end + 1} = clusters{i}; % Adiciona o cluster à lista de fraudulentos
+    %Verifica se o cluster contém transações fraudulentas para o adicionar à lista de fraudes
+    clusterFraud = isFraud(clusters{i});
+    if any(clusterFraud)
+        fraudClusters{end + 1} = clusters{i};
     end
 end
 
-% Mostrar todos os clusters (fraudulentos + legítimos)
 numClustersToPlot = length(fraudClusters);
 clusterIDs = 1:min(numClustersToPlot, length(fraudClusters)); 
 
-% Combinar os índices dos clusters selecionados
+%Reorganiza as transações tendo em conta os clusters fraudulentos
 combinedIndices = [];
 clusterBoundaries = zeros(length(clusterIDs), 1);
 for i = 1:length(clusterIDs)
-    indices = fraudClusters{clusterIDs(i)}; % Acessa os índices do cluster na célula
-    combinedIndices = [combinedIndices; indices]; %#ok<AGROW>
-    clusterBoundaries(i) = length(combinedIndices); % Marcar o final do cluster
+    indices = fraudClusters{clusterIDs(i)};
+    combinedIndices = [combinedIndices; indices];
+    clusterBoundaries(i) = length(combinedIndices);
 end
 
 % Reorganizar a matriz de similaridade
 reorderedMatrix = similarityMatrix(combinedIndices, combinedIndices);
 
-% Plotar o heatmap
+%Faz um novo gráfico com as transações reordenadas pelas transações que são fraudes
 figure;
 imagesc(reorderedMatrix);
 colorbar;
@@ -83,12 +90,10 @@ title(sprintf('Heatmap de Similaridade - %d Clusters Fraudulentos', numClustersT
 xlabel('Transações (Reorganizadas)');
 ylabel('Transações (Reorganizadas)');
 
-% Adicionar divisores entre clusters no gráfico
+%Limita os clusters no gráfico com uma linha vermelha
 hold on;
 for i = 1:length(clusterBoundaries)
-    xline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5); % Linha vertical
-    yline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5); % Linha horizontal
+    xline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5);
+    yline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5);
 end
-hold off;
-
 hold off;

@@ -66,48 +66,7 @@ end
 Xtrain(:, colsToRemove) = [];
 Xtest(:, colsToRemove) = [];
 
-%Tenta executar o classificador de Naive Bayes com a matriz de treino
-try
-    NBModel = fitcnb(Xtrain, Ytrain, 'DistributionNames', 'kernel', 'Prior', 'empirical');
-catch ME
-    error("Erro ao treinar o modelo Naïve Bayes: %s", ME.message);
-end
-
-%Com base nas informações que teve com a matriz de treino, tenta prever
-%Se as transações da matriz de teste são fraude ou não
-yPredictions = predict(NBModel, Xtest);
-
-%Probabilidade de ter acertado nas previsões, ou seja, os valores têm de ser
-%Iguais à matriz Ytest
-accuracy = sum(yPredictions == Ytest) / length(Ytest);
-
-%Cálculo de verdadeiros positivos, falsos positivos,
-%Falsos negativos e verdadeiros negativos
-TP = sum((yPredictions == 1) & (Ytest == 1));           %Fraude prevista corretamente
-FP = sum((yPredictions == 1) & (Ytest == 0));           %Previsão de fraude, mas não era
-FN = sum((yPredictions == 0) & (Ytest == 1));           %Era fraude, mas não foi previsto
-TN = sum((yPredictions == 0) & (Ytest == 0));           %Não fraude prevista corretamente
-
-%Cálculo da precisão (Se as fraudes foram previstas corretamente)
-if TP + FP > 0
-    precision = TP / (TP + FP);
-else
-    precision = 0;
-end
-
-%Cálculo do recall (Número de items selecionados que eram fraudes)
-if TP + FN > 0
-    recall = TP / (TP + FN);
-else
-    recall = 0;
-end
-
-%Cálculo do F1-Score (Média da precisão com o recall)
-if precision + recall > 0
-    f1Score = 2 * (precision * recall) / (precision + recall);
-else
-    f1Score = 0;
-end
+[NBModel, yPredictions, accuracy, precision, recall, f1Score] = naiveBayesClassifier(Xtrain, Ytrain, Xtest, Ytest);
 
 %Exibição dos resultados
 fprintf("Acurácia: %.4f\n", accuracy);
