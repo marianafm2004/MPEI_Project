@@ -1,30 +1,33 @@
 function [bloomFilter, isFraudulent] = buildBloomFilter(fraudulentTransactions, testTransaction, m, k)
-    % Implementação do Bloom Filter
-    % fraudulentTransactions: Matriz de características de transações fraudulentas
-    % testTransaction: Características da transação a ser verificada
-    % m: Tamanho do vetor de bits
-    % k: Número de funções hash
+%Função responsável pela implementação do Bloom Filter
+%fraudulentTransactions: Matriz com as características de transações fraudulentas
+%testTransaction: Características da transação a ser verificada
+%m: Tamanho do vetor de bits
+%k : Número de funções hash
 
-    % Inicializar o vetor de bits
+    %Inicialização do vetor de bits onde os valores iniciais são todos considerados falsos
     bloomFilter = false(1, m);
 
-    % Definir funções hash
+    %Funções hash para converter as características em valores numéricos no vetor de bits
     hashFunctions = {@(x) mod(abs(sum(double(char(x))) + 31), m) + 1, ...
                      @(x) mod(abs(sum(double(char(x))) * 17 + 7), m) + 1, ...
                      @(x) mod(abs(prod(double(char(x))) + 53), m) + 1};
 
-    % Adicionar transações fraudulentas ao Bloom Filter
+    %Adicionar transações fraudulentas ao Bloom Filter
     for i = 1:size(fraudulentTransactions, 1)
+        transactionStr = strjoin(fraudulentTransactions(i, :), '-');
         for j = 1:k
-            idx = hashFunctions{j}(fraudulentTransactions(i, :));
+            idx = hashFunctions{j}(transactionStr);
             bloomFilter(idx) = true;
         end
     end
 
-    % Verificar se a transação de teste é fraudulenta
+    testTransactionStr = strjoin(testTransaction, '-');
+    %Verificar se a transação de teste é fraudulenta
+    %Se a transação já se encontrar no bloom filter, vai ser considerada fraudulenta 
     isFraudulent = true;
     for j = 1:k
-        idx = hashFunctions{j}(testTransaction);
+        idx = hashFunctions{j}(testTransactionStr);
         if ~bloomFilter(idx)
             isFraudulent = false;
             break;
