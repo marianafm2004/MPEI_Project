@@ -104,5 +104,5 @@ diretorioAnterior = fullfile(diretorioAtual, '..');
 nomeFicheiro = "dados.mat";
 diretorioFicheiro = fullfile(diretorioAnterior, nomeFicheiro);
 
-save(diretorioFicheiro, "shingles", "signatures", "clusters", ...
+save(diretorioFicheiro, "shingles", "similarityThreshold", "hashFunctions", "signatures", "clusters", ...
     "fraudClusters", "reorderedMatrix", '-append');

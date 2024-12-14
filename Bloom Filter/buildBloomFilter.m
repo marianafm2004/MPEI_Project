@@ -23,6 +23,8 @@ function [bloomFilter, isFraudulent] = buildBloomFilter(fraudulentTransactions, 
     end
 
     testTransactionStr = strjoin(testTransaction, '-');
+    fprintf("----Transação a ser analisada----\n" + ...
+        "Número do Cartão    ID Merchant    ID Categoria\n%s\n", testTransactionStr);
     %Verificar se a transação de teste é fraudulenta
     %Se a transação já se encontrar no bloom filter, vai ser considerada fraudulenta 
     isFraudulent = true;
