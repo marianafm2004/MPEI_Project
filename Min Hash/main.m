@@ -40,7 +40,7 @@ for i = 1:height(data_relevant)
     end
 end
 
-%Para observar a similaridade entre as transações através de um gráfico heatmap
+%Gráfico para observar a similaridade das transações entre si
 figure;
 imagesc(similarityMatrix);
 colorbar;
@@ -52,37 +52,38 @@ ylabel('Transação 2');
 numHashFunctions = 3;
 similarityThreshold = 0.8;
 
-% Detectar clusters de transações semelhantes
+% Deteta clusters de transações semelhantes
 [clusters, similarityMatrix] = detectFraudClusters(shingles, numHashFunctions, similarityThreshold);
 
 %Lista para armazenar os clusters fraudulentos
 fraudClusters = {};
 
-%Associa clusters com potencial fraude
+%Verifica se cada cluster contém transações fraudulentas
+%Caso seja uma fraude, então esse cluster vai ser adicionado à lista que
+%Contém todos os clusters fraudulentos
 for i = 1:length(clusters)
-    %Verifica se o cluster contém transações fraudulentas para o adicionar à lista de fraudes
     clusterFraud = isFraud(clusters{i});
     if any(clusterFraud)
         fraudClusters{end + 1} = clusters{i};
     end
 end
 
-numClustersToPlot = length(fraudClusters);
-clusterIDs = 1:min(numClustersToPlot, length(fraudClusters)); 
+numClustersToPlot = length(fraudClusters);      %Número de clusters fraudulentos que existem
+clusterIDs = 1:min(numClustersToPlot, length(fraudClusters)); %IDs dos clusters para depois fazer o gráfico
 
 %Reorganiza as transações tendo em conta os clusters fraudulentos
 combinedIndices = [];
 clusterBoundaries = zeros(length(clusterIDs), 1);
 for i = 1:length(clusterIDs)
     indices = fraudClusters{clusterIDs(i)};
-    combinedIndices = [combinedIndices; indices];
-    clusterBoundaries(i) = length(combinedIndices);
+    combinedIndices = [combinedIndices; indices];       %Combina os índices dos clusters fraudulentos
+    clusterBoundaries(i) = length(combinedIndices);     %Define os limites da similiaridade entre clusters
 end
 
-% Reorganizar a matriz de similaridade
+%Reorganiza a matriz de similaridade com os clusters fraudulentos
 reorderedMatrix = similarityMatrix(combinedIndices, combinedIndices);
 
-%Faz um novo gráfico com as transações reordenadas pelas transações que são fraudes
+%Faz um novo gráfico com as transações reordenadas pelos clusters fraudulentos
 figure;
 imagesc(reorderedMatrix);
 colorbar;
@@ -90,15 +91,7 @@ title(sprintf('Heatmap de Similaridade - %d Clusters Fraudulentos', numClustersT
 xlabel('Transações (Reorganizadas)');
 ylabel('Transações (Reorganizadas)');
 
-%Limita os clusters no gráfico com uma linha vermelha
-hold on;
-for i = 1:length(clusterBoundaries)
-    xline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5);
-    yline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5);
-end
-hold off;
-
-%Criar ficheiro com as variáveis mais importantes do classificador de Naive Bayes
+%Guarda num ficheiro as variáveis mais importantes do módulo minHash
 diretorioAtual = pwd;
 diretorioAnterior = fullfile(diretorioAtual, '..');
 nomeFicheiro = "dados.mat";

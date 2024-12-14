@@ -69,7 +69,7 @@ Xtest(:, colsToRemove) = [];
 [NBModel, yPredictions, accuracy, precision, recall, f1Score] = naiveBayesClassifier(Xtrain, Ytrain, Xtest, Ytest);
 
 %Exibição dos resultados
-fprintf("Acurácia: %.4f\n", accuracy);
+fprintf("Exatidão (Accuracy): %.4f\n", accuracy);
 fprintf("Precisão: %.4f\n", precision);
 fprintf("Recall: %.4f\n", recall);
 fprintf("F1-Score: %.4f\n", f1Score);

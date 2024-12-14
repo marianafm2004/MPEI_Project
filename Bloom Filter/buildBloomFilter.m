@@ -3,7 +3,7 @@ function [bloomFilter, isFraudulent] = buildBloomFilter(fraudulentTransactions, 
 %fraudulentTransactions: Matriz com as características de transações fraudulentas
 %testTransaction: Características da transação a ser verificada
 %m: Tamanho do vetor de bits
-%k : Número de funções hash
+%k: Número de funções hash
 
     %Inicialização do vetor de bits onde os valores iniciais são todos considerados falsos
     bloomFilter = false(1, m);
@@ -22,10 +22,12 @@ function [bloomFilter, isFraudulent] = buildBloomFilter(fraudulentTransactions, 
         end
     end
 
+    %Converte a transação de teste numa string
     testTransactionStr = strjoin(testTransaction, '-');
     fprintf("----Transação a ser analisada----\n" + ...
         "Número do Cartão    ID Merchant    ID Categoria\n%s\n", testTransactionStr);
-    %Verificar se a transação de teste é fraudulenta
+
+    %Verifica se a transação de teste é fraudulenta
     %Se a transação já se encontrar no bloom filter, vai ser considerada fraudulenta 
     isFraudulent = true;
     for j = 1:k

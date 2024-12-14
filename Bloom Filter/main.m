@@ -17,7 +17,7 @@ end
 fraudulent = data.is_fraud == 1;
 fraudulentTransactions = fraudulentTransactions(fraudulent, :);
 
-%Seleciona-se uma transação de teste
+%Seleciona-se uma transação aleatória de teste
 transactionIndex = randi(height(data));
 testTransaction = [string(data.cc_num(transactionIndex)), string(data.merchant(transactionIndex)), string(data.category(transactionIndex))];
 
@@ -30,7 +30,7 @@ else
     fprintf("A transação de teste foi identificada como não fraudulenta.\n");
 end
 
-%Criar ficheiro com as variáveis mais importantes do classificador de Naive Bayes
+%Criar ficheiro com as variáveis mais importantes do Bloom Filter
 diretorioAtual = pwd;
 diretorioAnterior = fullfile(diretorioAtual, '..');
 nomeFicheiro = "dados.mat";

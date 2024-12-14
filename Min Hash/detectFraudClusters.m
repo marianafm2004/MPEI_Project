@@ -6,20 +6,20 @@ function [clusters, similarity] = detectFraudClusters(transactions, numHashFunct
 
     numTransactions = length(transactions);
     
-    % Cria um conjunto único com todos os shingles nas transações
+    %Cria um conjunto único com todos os shingles nas transações
     shingles = unique([transactions{:}]);
     universeSize = length(shingles);
     
     signatureMatrix = zeros(numHashFunctions, numTransactions);
     
-    %Gerar os coeficientes para as funções de hash de forma aleatória
+    %Gera os coeficientes para as funções de hash de forma aleatória
     a = randi([1, universeSize], numHashFunctions, 1);
     b = randi([1, universeSize], numHashFunctions, 1);
     hashFunctions = @(x, h) mod(a(h) * x + b(h), universeSize);
     
     %Preenche a matriz usando minHash
     for i = 1:numTransactions
-        %Encontra os índices dos shingles presentes na transação`
+        %Encontra os índices dos shingles presentes na transação
         elements = find(ismember(shingles, transactions{i}));
         for h = 1:numHashFunctions
             %Aplica a função hash nos shingles da transação e
@@ -36,7 +36,13 @@ function [clusters, similarity] = detectFraudClusters(transactions, numHashFunct
             if i == j
                 similarity(i, j) = 1;           %Similaridade máxima consigo mesmo
             else
+                %Calcula o número de vezes em que as signatures das transações i e j são iguais
                 numMatches = sum(signatureMatrix(:, i) == signatureMatrix(:, j));
+
+                %Fórmula para calcular a similaridade = (i && j) / (i || j)
+                %(i && j) -> Interseção entre as transações, ou seja, quando elas são iguais
+                %(i || j) -> Reunião entre as transações, ou seja, o número total de hashFunctions 
+                %Porque é o número de casos que se podem comparar as transações
                 similarity(i, j) = numMatches / numHashFunctions;
                 similarity(j, i) = similarity(i, j);
             end
@@ -49,9 +55,11 @@ function [clusters, similarity] = detectFraudClusters(transactions, numHashFunct
     for i = 1:numTransactions
         if ~visited(i)
             %Encontra todas as transações que são similares à transação em questão
+            %Para ser considerada similar, a similaridade entre as
+            %transações tem de ser maior ou igual ao valor definido anteriormente
             cluster = find(similarity(i, :) >= similarityThreshold);
-            clusters{end + 1} = cluster;
-            visited(cluster) = true;
+            clusters{end + 1} = cluster;        %Adiciona o cluster à lista de clusters
+            visited(cluster) = true;            %Indica que o cluster já foi verificado
         end
     end
 end
