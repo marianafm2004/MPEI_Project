@@ -18,7 +18,8 @@ fraudulent = data.is_fraud == 1;
 fraudulentTransactions = fraudulentTransactions(fraudulent, :);
 
 %Seleciona-se uma transação de teste
-testTransaction = [string(data.cc_num(1)), string(data.merchant(1)), string(data.category(1))];
+transactionIndex = randi(height(data));
+testTransaction = [string(data.cc_num(transactionIndex)), string(data.merchant(transactionIndex)), string(data.category(transactionIndex))];
 
 %Chama a função buildBloomFilter para avaliar se a transação de teste foi fraudulenta ou não
 [bloomFilter, isFraudulent] = buildBloomFilter(fraudulentTransactions, testTransaction, m, k);
@@ -26,5 +27,15 @@ testTransaction = [string(data.cc_num(1)), string(data.merchant(1)), string(data
 if isFraudulent
     fprintf("A transação de teste foi identificada como potencialmente fraudulenta.\n");
 else
-    fprintf("A transação de teste não foi identificada como fraudulenta.\n");
+    fprintf("A transação de teste foi identificada como não fraudulenta.\n");
 end
+
+%Criar ficheiro com as variáveis mais importantes do classificador de Naive Bayes
+diretorioAtual = pwd;
+diretorioAnterior = fullfile(diretorioAtual, '..');
+nomeFicheiro = "dados.mat";
+diretorioFicheiro = fullfile(diretorioAnterior, nomeFicheiro);
+
+save(diretorioFicheiro, "fraudulentTransactions", "fraudulent", ...
+    "bloomFilter", '-append');
+

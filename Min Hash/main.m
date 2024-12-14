@@ -97,3 +97,12 @@ for i = 1:length(clusterBoundaries)
     yline(clusterBoundaries(i) + 0.5, 'r--', 'LineWidth', 1.5);
 end
 hold off;
+
+%Criar ficheiro com as variáveis mais importantes do classificador de Naive Bayes
+diretorioAtual = pwd;
+diretorioAnterior = fullfile(diretorioAtual, '..');
+nomeFicheiro = "dados.mat";
+diretorioFicheiro = fullfile(diretorioAnterior, nomeFicheiro);
+
+save(diretorioFicheiro, "shingles", "signatures", "clusters", ...
+    "fraudClusters", "reorderedMatrix", '-append');
