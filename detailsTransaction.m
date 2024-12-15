@@ -1,79 +1,82 @@
 function testTransaction = detailsTransaction(cc_num, merchant, category)
-    % Função que pede os parâmetros da transação que o utilizador quer testar
+    %Função que pede os parâmetros da transação que o utilizador quer testar
+    %Todos os parâmetros passam de string para double de modo a facilitar a
+    %Construção da transação e de teste e facilitar a comparação entre
+    %Outras transações no futuro
 
     fprintf("Date and time of the transfer (yyyy-MM-dd HH:mm:ss): ");
-    date_trans_date_time = input('', 's');  % Obter data e hora
+    date_trans_date_time = input('', 's');
     date_trans_hour = hour(datetime(date_trans_date_time, 'InputFormat', 'yyyy-MM-dd HH:mm:ss'));
 
     fprintf("Amount: ");
-    amt = input('', 's');  % Obter valor da transação
-    amt = str2double(amt);  % Converter para número
+    amt = input('', 's'); 
+    amt = str2double(amt);  
 
     fprintf("First Name: ");
-    first = input('', 's');  % Obter primeiro nome
-    first = str2double(first);  % Se o nome for categórico, considere uma conversão simples
+    first = input('', 's');
+    first = str2double(first);
 
     fprintf("Last Name: ");
-    last = input('', 's');  % Obter último nome
-    last = str2double(last);  % Converter para número, se necessário
+    last = input('', 's'); 
+    last = str2double(last); 
 
     fprintf("Gender (M/F): ");
-    gender = input('', 's');  % Obter o gênero
-    gender = double(strcmp(gender, 'M'));  % Converter para 1 ou 0 (M=1, F=0)
+    gender = input('', 's');
+    gender = double(strcmp(gender, 'M'));
 
     fprintf("Street: ");
-    street = input('', 's');  % Obter a rua
-    street = str2double(street);  % Converter para número, se necessário
+    street = input('', 's'); 
+    street = str2double(street); 
 
     fprintf("City: ");
-    city = input('', 's');  % Obter cidade
-    city = str2double(city);  % Converter para número, se necessário
+    city = input('', 's'); 
+    city = str2double(city); 
 
     fprintf("State: ");
-    state = input('', 's');  % Obter o estado
-    state = str2double(state);  % Converter para número, se necessário
+    state = input('', 's');
+    state = str2double(state);
 
     fprintf("ZIP: ");
-    zip_code = input('', 's');  % Obter código postal
-    zip_code = str2double(zip_code);  % Converter para número, se necessário
+    zip_code = input('', 's');
+    zip_code = str2double(zip_code);
 
     fprintf("Latitude: ");
-    lat = input('', 's');  % Obter latitude
-    lat = str2double(lat);  % Converter para número
+    lat = input('', 's');
+    lat = str2double(lat);
 
     fprintf("Longitude: ");
-    lon = input('', 's');  % Obter longitude
-    lon = str2double(lon);  % Converter para número
+    lon = input('', 's');
+    lon = str2double(lon);
 
     fprintf("City Pop: ");
-    city_pop = input('', 's');  % Obter população da cidade
-    city_pop = str2double(city_pop);  % Converter para número
+    city_pop = input('', 's');
+    city_pop = str2double(city_pop);
 
     fprintf("Job: ");
-    job = input('', 's');  % Obter a profissão
-    job = str2double(job);  % Converter para número
+    job = input('', 's');
+    job = str2double(job);
 
     fprintf("DOB: ");
-    dob = input('','s');  % Obter data de nascimento
-    dob = str2double(dob);  % Converter para número
+    dob = input('','s');
+    dob = str2double(dob);
 
     fprintf("Transaction Number: ");
-    trans_num = input('', 's');  % Obter número da transação
-    trans_num = str2double(trans_num);  % Converter para número
+    trans_num = input('', 's');
+    trans_num = str2double(trans_num);
 
     fprintf("Unix Time: ");
-    unix_time = input('', 's');  % Obter o tempo Unix
-    unix_time = str2double(unix_time);  % Converter para número
+    unix_time = input('', 's');
+    unix_time = str2double(unix_time);
 
     fprintf("Merchant Latitude: ");
-    merch_lat = input('', 's');  % Obter latitude do comerciante
-    merch_lat = str2double(merch_lat);  % Converter para número
+    merch_lat = input('', 's');
+    merch_lat = str2double(merch_lat);
 
     fprintf("Merchant Longitude: ");
-    merch_lon = input('', 's');  % Obter longitude do comerciante
-    merch_lon = str2double(merch_lon);  % Converter para número
+    merch_lon = input('', 's');
+    merch_lon = str2double(merch_lon);
 
-    % Construir o vetor testTransaction com todos os dados numéricos
+    %Cria a transaçao de teste com todos os dados fornecidos
     testTransaction = [date_trans_hour, str2double(cc_num), str2double(merchant), ...
                        str2double(category), amt, first, last, gender, street, city, ...
                        state, zip_code, lat, lon, city_pop, job, dob, trans_num, unix_time, ...
