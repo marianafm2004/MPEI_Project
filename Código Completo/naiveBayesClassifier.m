@@ -24,7 +24,7 @@ function [NBModel, yPredictions, accuracy, precision, recall, f1Score] = naiveBa
     FP = sum((yPredictions == 1) & (Ytest == 0));           %Previsão de fraude, mas não era
     FN = sum((yPredictions == 0) & (Ytest == 1));           %Era fraude, mas não foi previsto
     TN = sum((yPredictions == 0) & (Ytest == 0));           %Não fraude prevista corretamente
-    
+
     %Cálculo da precisaõ, recall e f1-score, tendo em atenção quando os
     %Denominadores são nulos
     if TP + FP == 0
